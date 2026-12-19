@@ -6,7 +6,7 @@
 
 import { BaseProvider, type LLMConfig } from './base-provider.js';
 import type { LLMResponse, LLMOptions, LLMMessage } from '../../domain/interfaces/llm-provider.interface.js';
-import { AI_PROVIDERS, getModelsByProvider, buildGeminiBody, parseGeminiResponse, getGeminiGenerateUrl } from 'obsidian-llm-shared';
+import { AI_PROVIDERS, getModelsByProvider, buildGeminiBody, parseGeminiResponse, getGeminiGenerateUrl, getGeminiHeaders } from 'obsidian-llm-shared';
 
 const provider = AI_PROVIDERS.gemini;
 
@@ -52,7 +52,8 @@ export class GeminiProvider extends BaseProvider {
     if (!this.isConfigured()) return false;
     try {
       const json = await this.makeRequest<{ models?: unknown[] }>({
-        url: `${this.baseUrl}/models?key=${this.config.apiKey}`,
+        url: `${this.baseUrl}/models`,
+        headers: getGeminiHeaders(this.config.apiKey),
         method: 'GET',
       });
       return Array.isArray(json.models);
@@ -72,12 +73,12 @@ export class GeminiProvider extends BaseProvider {
       temperature: options?.temperature,
     });
 
-    const url = getGeminiGenerateUrl(this.model, this.config.apiKey, this.baseUrl);
+    const url = getGeminiGenerateUrl(this.model, undefined, this.baseUrl);
 
     const json = await this.makeRequest<Record<string, unknown>>({
       url,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getGeminiHeaders(this.config.apiKey),
       body: JSON.stringify(body),
     });
 

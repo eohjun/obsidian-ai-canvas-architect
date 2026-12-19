@@ -16,6 +16,7 @@ import type {
 export interface LLMConfig {
   apiKey: string;
   model?: string;
+  reasoningEffort?: 'none';
   baseUrl?: string;
   timeout?: number;
 }

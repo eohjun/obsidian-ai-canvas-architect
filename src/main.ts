@@ -4,7 +4,7 @@
  */
 
 import { Plugin, Notice, normalizePath } from 'obsidian';
-import { isDeprecatedModel, getModelConfig, getProviderConfig } from 'obsidian-llm-shared';
+import { getProviderConfig, migrateModelSelection } from 'obsidian-llm-shared';
 import type { PluginSettings } from './types.js';
 import { DEFAULT_SETTINGS } from './types.js';
 import { AICanvasArchitectSettingTab } from './settings/index.js';
@@ -100,18 +100,13 @@ export default class AICanvasArchitectPlugin extends Plugin {
       clustering: { ...DEFAULT_SETTINGS.clustering, ...(loadedData?.clustering || {}) },
       embeddings: { ...DEFAULT_SETTINGS.embeddings, ...(loadedData?.embeddings || {}) },
     };
-    await this.migrateDeprecatedModels();
-  }
-
-  private async migrateDeprecatedModels(): Promise<void> {
-    const { model, provider } = this.settings.ai;
-    if (isDeprecatedModel(model) || getModelConfig(model)?.provider !== provider) {
-      const fallback = getProviderConfig(this.settings.ai.provider)?.defaultModel;
-      if (fallback) {
-        console.warn(`[ai-canvas-architect] Migrated invalid model ${this.settings.ai.model} → ${fallback}`);
-        this.settings.ai.model = fallback;
-        await this.saveData(this.settings);
-      }
+    const ai = this.settings.ai;
+    const saved = loadedData?.ai?.model;
+    const model = saved || getProviderConfig(ai.provider)?.defaultModel || ai.model;
+    const selection = migrateModelSelection(ai.provider, model);
+    Object.assign(ai, selection);
+    if (saved && saved !== selection.model) {
+      await this.saveData({ ...loadedData, ai: { ...loadedData.ai, ...selection } });
     }
   }
 
@@ -145,7 +140,7 @@ export default class AICanvasArchitectPlugin extends Plugin {
         this.llmProvider = new GeminiProvider({ apiKey, model });
         break;
       case 'grok':
-        this.llmProvider = new GrokProvider({ apiKey, model });
+        this.llmProvider = new GrokProvider({ apiKey, model, reasoningEffort: this.settings.ai.reasoningEffort });
         break;
       default:
         this.llmProvider = null;

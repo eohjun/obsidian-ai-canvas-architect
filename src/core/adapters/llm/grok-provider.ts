@@ -1,9 +1,4 @@
-/**
- * Grok Provider — 공유 빌더/파서 사용
- *
- * 수정: fetch() → requestUrl(), 공유 빌더/파서 전환
- * 추가: Reasoning 모델 지원 (grok-4-1-fast)
- */
+/** Grok requests use the shared chat completions contract. */
 
 import { BaseProvider, type LLMConfig } from './base-provider.js';
 import type { LLMResponse, LLMOptions, LLMMessage } from '../../domain/interfaces/llm-provider.interface.js';
@@ -70,6 +65,7 @@ export class GrokProvider extends BaseProvider {
 
   private async doRequest(messages: LLMMessage[], options?: LLMOptions): Promise<LLMResponse> {
     const body = buildGrokBody(messages, this.model, {
+      reasoningEffort: this.config.reasoningEffort,
       maxTokens: options?.maxTokens,
       temperature: options?.temperature,
     });

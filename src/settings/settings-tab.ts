@@ -63,6 +63,7 @@ export class AICanvasArchitectSettingTab extends PluginSettingTab {
           this.plugin.settings.ai.provider = newProvider;
           // Set default model for new provider
           this.plugin.settings.ai.model = AI_PROVIDERS[newProvider].defaultModel;
+          delete this.plugin.settings.ai.reasoningEffort;
           await this.plugin.saveSettings();
           this.display(); // Refresh to show appropriate API key field
         });
@@ -127,16 +128,17 @@ export class AICanvasArchitectSettingTab extends PluginSettingTab {
       .setDesc('Select the AI model for generating labels.')
       .addDropdown((dropdown) => {
         models.forEach((model) => {
-          dropdown.addOption(model.id, model.displayName);
+          dropdown.addOption(model.id, `${model.displayName} ($${model.inputCostPer1M}/$${model.outputCostPer1M} per 1M input/output tokens)`);
         });
 
         // If current model not in list, add it
         if (!models.find((m) => m.id === currentModel)) {
-          dropdown.addOption(currentModel, currentModel);
+          dropdown.addOption(currentModel, currentModel + ' (custom, price unknown)');
         }
 
         dropdown.setValue(currentModel).onChange(async (value) => {
           this.plugin.settings.ai.model = value;
+          delete this.plugin.settings.ai.reasoningEffort;
           await this.plugin.saveSettings();
         });
       });

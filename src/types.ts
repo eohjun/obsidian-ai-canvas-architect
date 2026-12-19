@@ -10,6 +10,7 @@ export interface PluginSettings {
     provider: AIProviderType;
     apiKeys: Record<AIProviderType, string>;
     model: string;
+    reasoningEffort?: 'none';
   };
   canvas: {
     maxNodes: number;
