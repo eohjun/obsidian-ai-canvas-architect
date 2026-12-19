@@ -6,10 +6,9 @@
 
 import { BaseProvider, type LLMConfig } from './base-provider.js';
 import type { LLMResponse, LLMOptions, LLMMessage } from '../../domain/interfaces/llm-provider.interface.js';
-import { buildGeminiBody, parseGeminiResponse, getGeminiGenerateUrl } from 'obsidian-llm-shared';
+import { AI_PROVIDERS, getModelsByProvider, buildGeminiBody, parseGeminiResponse, getGeminiGenerateUrl } from 'obsidian-llm-shared';
 
-const DEFAULT_MODEL = 'gemini-2.5-flash';
-const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
+const provider = AI_PROVIDERS.gemini;
 
 export class GeminiProvider extends BaseProvider {
   private readonly model: string;
@@ -17,8 +16,8 @@ export class GeminiProvider extends BaseProvider {
 
   constructor(config: LLMConfig) {
     super(config);
-    this.model = config.model || DEFAULT_MODEL;
-    this.baseUrl = config.baseUrl || DEFAULT_BASE_URL;
+    this.model = config.model || provider.defaultModel;
+    this.baseUrl = config.baseUrl || provider.endpoint;
   }
 
   async generate(prompt: string, systemPrompt?: string, options?: LLMOptions): Promise<LLMResponse> {
@@ -64,7 +63,7 @@ export class GeminiProvider extends BaseProvider {
 
   getName(): string { return 'Gemini'; }
   getAvailableModels(): string[] {
-    return ['gemini-3.1-pro-preview', 'gemini-3.1-flash-lite-preview', 'gemini-2.5-flash'];
+    return getModelsByProvider(provider.id).filter((m) => !m.deprecated).map((m) => m.id);
   }
 
   private async doRequest(messages: LLMMessage[], options?: LLMOptions): Promise<LLMResponse> {

@@ -119,7 +119,7 @@ export class AICanvasArchitectSettingTab extends PluginSettingTab {
     linkEl.style.marginTop = '4px';
 
     // Model selection (dynamic based on provider)
-    const models = getModelsByProvider(currentProvider);
+    const models = getModelsByProvider(currentProvider).filter((m) => !m.deprecated);
     const currentModel = this.plugin.settings.ai.model;
 
     new Setting(containerEl)

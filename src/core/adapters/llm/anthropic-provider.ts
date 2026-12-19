@@ -7,10 +7,9 @@
 
 import { BaseProvider, type LLMConfig } from './base-provider.js';
 import type { LLMResponse, LLMOptions, LLMMessage } from '../../domain/interfaces/llm-provider.interface.js';
-import { buildAnthropicBody, parseAnthropicResponse } from 'obsidian-llm-shared';
+import { AI_PROVIDERS, getModelsByProvider, getAnthropicHeaders, buildAnthropicBody, parseAnthropicResponse } from 'obsidian-llm-shared';
 
-const DEFAULT_MODEL = 'claude-sonnet-4-20250514';
-const DEFAULT_BASE_URL = 'https://api.anthropic.com/v1';
+const provider = AI_PROVIDERS.claude;
 
 export class AnthropicProvider extends BaseProvider {
   private readonly model: string;
@@ -18,8 +17,8 @@ export class AnthropicProvider extends BaseProvider {
 
   constructor(config: LLMConfig) {
     super(config);
-    this.model = config.model || DEFAULT_MODEL;
-    this.baseUrl = config.baseUrl || DEFAULT_BASE_URL;
+    this.model = config.model || provider.defaultModel;
+    this.baseUrl = config.baseUrl || provider.endpoint;
   }
 
   async generate(prompt: string, systemPrompt?: string, options?: LLMOptions): Promise<LLMResponse> {
@@ -53,22 +52,12 @@ export class AnthropicProvider extends BaseProvider {
   async validateApiKey(): Promise<boolean> {
     if (!this.isConfigured()) return false;
     try {
-      const body = buildAnthropicBody(
-        [{ role: 'user', content: 'Hello' }],
-        this.model,
-        { maxTokens: 4096 }
-      );
-      const json = await this.makeRequest<Record<string, unknown>>({
-        url: `${this.baseUrl}/messages`,
-        method: 'POST',
-        headers: {
-          'x-api-key': this.config.apiKey,
-          'anthropic-version': '2023-06-01',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
+      const json = await this.makeRequest<{ data?: unknown[] }>({
+        url: `${this.baseUrl}/models`,
+        method: 'GET',
+        headers: getAnthropicHeaders(this.config.apiKey),
       });
-      return parseAnthropicResponse(json).success;
+      return Array.isArray(json.data);
     } catch {
       return false;
     }
@@ -76,7 +65,7 @@ export class AnthropicProvider extends BaseProvider {
 
   getName(): string { return 'Anthropic'; }
   getAvailableModels(): string[] {
-    return ['claude-opus-4-7', 'claude-opus-4-6', 'claude-sonnet-4-6', 'claude-haiku-4-5'];
+    return getModelsByProvider(provider.id).filter((m) => !m.deprecated).map((m) => m.id);
   }
 
   private async doRequest(messages: LLMMessage[], options?: LLMOptions): Promise<LLMResponse> {
@@ -88,11 +77,7 @@ export class AnthropicProvider extends BaseProvider {
     const json = await this.makeRequest<Record<string, unknown>>({
       url: `${this.baseUrl}/messages`,
       method: 'POST',
-      headers: {
-        'x-api-key': this.config.apiKey,
-        'anthropic-version': '2023-06-01',
-        'Content-Type': 'application/json',
-      },
+      headers: getAnthropicHeaders(this.config.apiKey),
       body: JSON.stringify(body),
     });
 

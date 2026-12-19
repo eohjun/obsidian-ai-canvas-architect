@@ -7,10 +7,9 @@
 
 import { BaseProvider, type LLMConfig } from './base-provider.js';
 import type { LLMResponse, LLMOptions, LLMMessage } from '../../domain/interfaces/llm-provider.interface.js';
-import { buildGrokBody, parseGrokResponse } from 'obsidian-llm-shared';
+import { AI_PROVIDERS, getModelsByProvider, getGrokHeaders, buildGrokBody, parseGrokResponse } from 'obsidian-llm-shared';
 
-const DEFAULT_MODEL = 'grok-4-1-fast-non-reasoning';
-const DEFAULT_BASE_URL = 'https://api.x.ai/v1';
+const provider = AI_PROVIDERS.grok;
 
 export class GrokProvider extends BaseProvider {
   private readonly model: string;
@@ -18,8 +17,8 @@ export class GrokProvider extends BaseProvider {
 
   constructor(config: LLMConfig) {
     super(config);
-    this.model = config.model || DEFAULT_MODEL;
-    this.baseUrl = config.baseUrl || DEFAULT_BASE_URL;
+    this.model = config.model || provider.defaultModel;
+    this.baseUrl = config.baseUrl || provider.endpoint;
   }
 
   async generate(prompt: string, systemPrompt?: string, options?: LLMOptions): Promise<LLMResponse> {
@@ -56,7 +55,7 @@ export class GrokProvider extends BaseProvider {
       const json = await this.makeRequest<{ data?: unknown[] }>({
         url: `${this.baseUrl}/models`,
         method: 'GET',
-        headers: { Authorization: `Bearer ${this.config.apiKey}` },
+        headers: getGrokHeaders(this.config.apiKey),
       });
       return Array.isArray(json.data);
     } catch {
@@ -66,7 +65,7 @@ export class GrokProvider extends BaseProvider {
 
   getName(): string { return 'Grok'; }
   getAvailableModels(): string[] {
-    return ['grok-4.3', 'grok-4-1-fast', 'grok-4-1-fast-non-reasoning'];
+    return getModelsByProvider(provider.id).filter((m) => !m.deprecated).map((m) => m.id);
   }
 
   private async doRequest(messages: LLMMessage[], options?: LLMOptions): Promise<LLMResponse> {
@@ -78,7 +77,7 @@ export class GrokProvider extends BaseProvider {
     const json = await this.makeRequest<Record<string, unknown>>({
       url: `${this.baseUrl}/chat/completions`,
       method: 'POST',
-      headers: { Authorization: `Bearer ${this.config.apiKey}`, 'Content-Type': 'application/json' },
+      headers: getGrokHeaders(this.config.apiKey),
       body: JSON.stringify(body),
     });
 

@@ -4,7 +4,7 @@
  */
 
 import { Plugin, Notice, normalizePath } from 'obsidian';
-import { isDeprecatedModel, getProviderConfig } from 'obsidian-llm-shared';
+import { isDeprecatedModel, getModelConfig, getProviderConfig } from 'obsidian-llm-shared';
 import type { PluginSettings } from './types.js';
 import { DEFAULT_SETTINGS } from './types.js';
 import { AICanvasArchitectSettingTab } from './settings/index.js';
@@ -31,7 +31,7 @@ import type { BaseProvider } from './core/adapters/llm/base-provider.js';
 import type { AIProviderType } from './core/domain/constants/model-configs.js';
 
 export default class AICanvasArchitectPlugin extends Plugin {
-  settings!: PluginSettings;
+  declare settings: PluginSettings;
   private canvasRepository!: ObsidianCanvasRepository;
   private embeddingsAdapter!: VaultEmbeddingsAdapter;
   private llmProvider: BaseProvider | null = null;
@@ -104,10 +104,11 @@ export default class AICanvasArchitectPlugin extends Plugin {
   }
 
   private async migrateDeprecatedModels(): Promise<void> {
-    if (this.settings.ai.model && isDeprecatedModel(this.settings.ai.model)) {
+    const { model, provider } = this.settings.ai;
+    if (isDeprecatedModel(model) || getModelConfig(model)?.provider !== provider) {
       const fallback = getProviderConfig(this.settings.ai.provider)?.defaultModel;
       if (fallback) {
-        console.warn(`[ai-canvas-architect] Migrated deprecated model ${this.settings.ai.model} → ${fallback}`);
+        console.warn(`[ai-canvas-architect] Migrated invalid model ${this.settings.ai.model} → ${fallback}`);
         this.settings.ai.model = fallback;
         await this.saveData(this.settings);
       }

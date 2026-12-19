@@ -196,16 +196,21 @@ export class VaultEmbeddingsAdapter implements IEmbeddingProvider {
 
     const results: NoteEmbedding[] = [];
 
-    for (const [noteId] of Object.entries(index.notes)) {
-      const embeddingFile = await this.loadEmbeddingFile(noteId);
-      if (embeddingFile) {
+    // Preserve index order for equal scores without opening the entire vault at once.
+    const ids = Object.keys(index.notes);
+    const batchSize = 8;
+    for (let i = 0; i < ids.length; i += batchSize) {
+      const batch = ids.slice(i, i + batchSize);
+      const files = await Promise.all(batch.map((id) => this.loadEmbeddingFile(id)));
+      files.forEach((file, j) => {
+        if (!file) return;
         results.push({
-          noteId,
-          title: embeddingFile.title || this.getTitleFromPath(embeddingFile.notePath),
-          path: embeddingFile.notePath,
-          vector: embeddingFile.vector,
+          noteId: batch[j],
+          title: file.title || this.getTitleFromPath(file.notePath),
+          path: file.notePath,
+          vector: file.vector,
         });
-      }
+      });
     }
 
     this.allEmbeddingsCache = results;

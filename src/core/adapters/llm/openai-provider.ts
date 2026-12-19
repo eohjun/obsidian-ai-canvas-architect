@@ -7,10 +7,9 @@
 
 import { BaseProvider, type LLMConfig } from './base-provider.js';
 import type { LLMResponse, LLMOptions, LLMMessage } from '../../domain/interfaces/llm-provider.interface.js';
-import { buildOpenAIBody, parseOpenAIResponse } from 'obsidian-llm-shared';
+import { AI_PROVIDERS, getModelsByProvider, getOpenAIHeaders, buildOpenAIBody, parseOpenAIResponse } from 'obsidian-llm-shared';
 
-const DEFAULT_MODEL = 'gpt-5.4-nano';
-const DEFAULT_BASE_URL = 'https://api.openai.com/v1';
+const provider = AI_PROVIDERS.openai;
 
 export class OpenAIProvider extends BaseProvider {
   private readonly model: string;
@@ -18,8 +17,8 @@ export class OpenAIProvider extends BaseProvider {
 
   constructor(config: LLMConfig) {
     super(config);
-    this.model = config.model || DEFAULT_MODEL;
-    this.baseUrl = config.baseUrl || DEFAULT_BASE_URL;
+    this.model = config.model || provider.defaultModel;
+    this.baseUrl = config.baseUrl || provider.endpoint;
   }
 
   async generate(prompt: string, systemPrompt?: string, options?: LLMOptions): Promise<LLMResponse> {
@@ -56,7 +55,7 @@ export class OpenAIProvider extends BaseProvider {
       const json = await this.makeRequest<{ data?: unknown[] }>({
         url: `${this.baseUrl}/models`,
         method: 'GET',
-        headers: { Authorization: `Bearer ${this.config.apiKey}` },
+        headers: getOpenAIHeaders(this.config.apiKey),
       });
       return Array.isArray(json.data);
     } catch {
@@ -65,7 +64,9 @@ export class OpenAIProvider extends BaseProvider {
   }
 
   getName(): string { return 'OpenAI'; }
-  getAvailableModels(): string[] { return ['gpt-5.5', 'gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano']; }
+  getAvailableModels(): string[] {
+    return getModelsByProvider(provider.id).filter((m) => !m.deprecated).map((m) => m.id);
+  }
 
   private async doRequest(messages: LLMMessage[], options?: LLMOptions): Promise<LLMResponse> {
     const body = buildOpenAIBody(messages, this.model, {
@@ -76,7 +77,7 @@ export class OpenAIProvider extends BaseProvider {
     const json = await this.makeRequest<Record<string, unknown>>({
       url: `${this.baseUrl}/chat/completions`,
       method: 'POST',
-      headers: { Authorization: `Bearer ${this.config.apiKey}`, 'Content-Type': 'application/json' },
+      headers: getOpenAIHeaders(this.config.apiKey),
       body: JSON.stringify(body),
     });
 
